@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Un Paso a la Vez - NeuroDance</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            text-align: center;
+            color: white;
+            background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('fondo.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            height: 100vh;
+            overflow: hidden;
+            transition: background 0.3s;
+        }
+
+        .fondo-negro-total {
+            background: black !important;
+            background-image: none !important;
+        }
+
+        .jugando-aleatorio-previa {
+            background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('fondo aleatorio.png') !important;
+            background-size: cover !important;
+            background-position: center !important;
+        }
+
+        .pantalla { display: none; height: 100vh; flex-direction: column; justify-content: center; align-items: center; }
+        .activa { display: flex; }
+
+        .titulo-neon {
+            font-size: 5rem;
+            text-shadow: 0 0 10px #ff0077, 0 0 20px #ff0077;
+            margin-bottom: 20px;
+        }
+
+        .contenedor-opciones { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+
+        .tarjeta {
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 15px;
+            width: 250px;
+            cursor: pointer;
+            border: 2px solid #00ccff;
+            transition: 0.3s;
+        }
+        .tarjeta:hover { border-color: #ff0077; transform: scale(1.05); }
+
+        /* Ajuste para que la imagen dentro del recuadro se vea perfecta */
+        .img-menu {
+            width: 100%;
+            max-height: 180px;
+            object-fit: contain;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: block;
+        }
+
+        #game-area {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            overflow: hidden;
+            margin: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .flecha-caida {
+            position: absolute;
+            width: 100%;
+            font-size: 150px;
+            font-weight: bold;
+            text-shadow: 0 0 15px rgba(0,0,0,0.8);
+            animation: caer var(--duracion, 2.8s) linear forwards; 
+        }
+
+        .circulo-color {
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 30px rgba(255,255,255,0.4);
+        }
+
+        @keyframes caer {
+            0% { top: -150px; opacity: 0; }
+            15% { opacity: 1; }
+            100% { top: 600px; opacity: 0; }
+        }
+
+        .btn-ctrl {
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-weight: bold;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin: 5px;
+            min-width: 110px;
+            transition: 0.2s;
+        }
+        
+        .controles-velocidad {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="pantalla-bienvenida" class="pantalla activa">
+        <h1 class="titulo-neon">UN PASO A LA VEZ</h1>
+        <button class="btn-ctrl" style="background:#ff0077; font-size: 1.5rem;" onclick="mostrarPantalla('pantalla-menu')">COMENZAR</button>
+    </div>
+
+    <div id="pantalla-menu" class="pantalla">
+        <h2 style="font-size: 2.5rem;">Selecciona el Modo</h2>
+        <div class="contenedor-opciones">
+            <div class="tarjeta" onclick="prepararAleatorio()">
+                <h3>MODO ALEATORIO</h3>
+                <img src="cuadro aleatorio.png" class="img-menu">
+            </div>
+            <div class="tarjeta" onclick="mostrarPantalla('pantalla-canciones')">
+                <h3>MODO COREOGRAFÍA</h3>
+                <img src="coreo.png" class="img-menu">
+            </div>
+        </div>
+    </div>
+
+    <div id="pantalla-canciones" class="pantalla">
+        <h2 style="font-size: 2.5rem;">Elige tu Canción</h2>
+        <div class="contenedor-opciones">
+            <div class="tarjeta" onclick="seleccionarCancion('La Bilirrubina','cancion1.mp3')">La Bilirrubina</div>
+            <div class="tarjeta" onclick="seleccionarCancion('Madre Tierra','chayanne.mp3')">Madre Tierra</div>
+            <div class="tarjeta" onclick="seleccionarCancion('Vivir mi Vida','marcanthony.mp3')">Vivir mi Vida</div>
+        </div>
+        <button class="btn-ctrl" style="background:#444; margin-top:30px;" onclick="mostrarPantalla('pantalla-menu')">Volver</button>
+    </div>
+
+    <div id="pantalla-fases" class="pantalla">
+        <h2 style="font-size: 2.5rem;">Selecciona la Fase</h2>
+        <div class="contenedor-opciones">
+            <div class="tarjeta" onclick="configurarFase(1)">Fase 1</div>
+            <div class="tarjeta" onclick="configurarFase(2)">Fase 2</div>
+            <div class="tarjeta" onclick="configurarFase(3)">Fase 3</div>
+        </div>
+    </div>
+
+    <div id="pantalla-juego" class="pantalla">
+        <div id="fase-label" style="color:#00ccff; font-size: 1.5rem; margin-bottom: 5px;"></div>
+        <div id="game-area"></div>
+        <div>
+            <button class="btn-ctrl" style="background: #2ecc71;" onclick="startGame()">INICIAR</button>
+            <button class="btn-ctrl" style="background: #f1c40f; color: black;" onclick="detenerJuego()">DETENER</button>
+            <button class="btn-ctrl" style="background: #e74c3c;" onclick="irAMenu()">SALIR</button>
+        </div>
+        <div class="controles-velocidad">
+            <button class="btn-ctrl" style="background: #3498db;" onclick="ajustarManual(200)">🐢 Menos Velocidad</button>
+            <button class="btn-ctrl" style="background: #9b59b6;" onclick="ajustarManual(-200)">⚡ Más Velocidad</button>
+        </div>
+    </div>
+
+    <audio id="music"></audio>
+
+<script>
+    let modo = "";
+    let intervalo;
+    let cancionActual = "";
+    let faseActual = 1;
+    let ultimoComando = "";
+    let tiempoTranscurrido = 0;
+    let timerCronometro;
+    let ajusteManualVelocidad = 0;
+    let mazoComandos = [];
+
+    const comandosCoreo = [
+        { s: '⬅️', v: 'izquierda', c: '#00ccff' },
+        { s: '➡️', v: 'derecha', c: '#00ccff' },
+        { s: '🎯', v: 'punta derecha', c: 'yellow' }, 
+        { s: '🔄', v: 'vuelta', c: '#ff0077' }
+    ];
+
+    const comandosAleatorios = [
+        { s: '➡️', v: 'derecha', c: '#00ccff', t: 'texto' },
+        { s: '⬅️', v: 'izquierda', c: '#00ccff', t: 'texto' },
+        { s: '⬆️', v: 'adelante', c: '#00ccff', t: 'texto' },
+        { s: '⬇️', v: 'atrás', c: '#00ccff', t: 'texto' },
+        { s: '🔴', v: 'rojo', c: 'red', t: 'color' },
+        { s: '🔵', v: 'azul', c: 'blue', t: 'color' },
+        { s: '🟢', v: 'verde', c: 'green', t: 'color' },
+        { s: '🟡', v: 'amarillo', c: 'yellow', t: 'color' },
+        { s: '⏫', v: 'salta', c: 'white', t: 'texto' },
+        { s: '⏬', v: 'agáchate', c: 'white', t: 'texto' },
+        { s: '🙆', v: 'manos a la cabeza', c: 'white', t: 'texto' },
+        { s: '🙌', v: 'manos en las rodillas', c: 'white', t: 'texto' }
+    ];
+
+    function mostrarPantalla(id){
+        document.body.className = ""; 
+        document.querySelectorAll('.pantalla').forEach(p=>p.classList.remove('activa'));
+        document.getElementById(id).classList.add('activa');
+    }
+
+    function seleccionarCancion(nombre, archivo){
+        cancionActual = nombre;
+        document.getElementById("music").src = archivo;
+        mostrarPantalla('pantalla-fases');
+    }
+
+    function configurarFase(f){
+        faseActual = f;
+        modo = "coreo";
+        document.getElementById("fase-label").innerHTML = "Fase " + f;
+        mostrarPantalla('pantalla-juego');
+    }
+
+    function prepararAleatorio(){
+        modo = "aleatorio";
+        faseActual = 1;
+        document.getElementById("music").src = "cancion aleatoria.mp3"; 
+        document.getElementById("fase-label").innerHTML = "";
+        mostrarPantalla('pantalla-juego');
+        document.body.classList.add('jugando-aleatorio-previa');
+    }
+
+    function ajustarManual(valor) {
+        ajusteManualVelocidad += valor;
+        if (intervalo) {
+            clearInterval(intervalo);
+            iniciarCiclo();
+        }
+    }
+
+    function hablar(texto, duracionActual) {
+        window.speechSynthesis.cancel();
+        const msg = new SpeechSynthesisUtterance(texto);
+        msg.lang = "es-MX";
+        msg.volume = 1.0; 
+        
+        if (texto.length > 12 || duracionActual < 1500) {
+            msg.rate = 1.6; 
+        } else {
+            msg.rate = 1.1; 
+        }
+        
+        window.speechSynthesis.speak(msg);
+    }
+
+    function startGame(){
+        pararTodo();
+        ajusteManualVelocidad = 0;
+        mazoComandos = [];
+        
+        if (modo === "coreo") {
+            document.body.classList.add('fondo-negro-total');
+        } else {
+            document.body.classList.add('jugando-aleatorio-previa');
+        }
+        
+        let i = 0;
+        let cuenta = ["¿PREPARADO?", "3", "2", "1", "¡COMIENZA! "];
+        let countdown = setInterval(() => {
+            if(i < cuenta.length) {
+                const c = document.createElement("div");
+                c.className = "flecha-caida";
+                if(i === 0) c.style.fontSize = "90px"; 
+                c.innerHTML = cuenta[i];
+                document.getElementById("game-area").appendChild(c);
+                hablar(cuenta[i].trim(), 2000);
+                i++;
+            } else {
+                clearInterval(countdown);
+                document.body.className = "fondo-negro-total";
+                const m = document.getElementById("music");
+                m.volume = 0.15; 
+                m.play().catch(e => console.log("Audio no encontrado"));
+                
+                tiempoTranscurrido = 0;
+                iniciarCiclo();
+                
+                timerCronometro = setInterval(() => {
+                    tiempoTranscurrido++;
+                    if (modo === "aleatorio" && (tiempoTranscurrido === 10 || tiempoTranscurrido === 40 || tiempoTranscurrido === 70)) {
+                        clearInterval(intervalo);
+                        iniciarCiclo();
+                    }
+                }, 1000);
+            }
+        }, 1200);
+    }
+
+    function obtenerSiguienteComando() {
+        if (mazoComandos.length === 0) {
+            mazoComandos = [...comandosAleatorios].sort(() => Math.random() - 0.5);
+        }
+        if (mazoComandos[0].v === ultimoComando) {
+            mazoComandos.push(mazoComandos.shift());
+        }
+        return mazoComandos.shift();
+    }
+
+    function iniciarCiclo(){
+        let msAparicion = 3000;
+        let segCaida = 2.8;
+
+        if (modo === "aleatorio") {
+            if (tiempoTranscurrido < 10) {
+                msAparicion = 2300; 
+                segCaida = 2.3;
+            } else if (tiempoTranscurrido < 40) {
+                msAparicion = 1800; 
+                segCaida = 1.8;
+            } else if (tiempoTranscurrido < 70) {
+                msAparicion = 1500; 
+                segCaida = 1.5;
+            } else {
+                msAparicion = 1100; 
+                segCaida = 1.1;
+            }
+        }
+
+        let msFinal = Math.max(600, msAparicion + ajusteManualVelocidad);
+        let segFinal = msFinal / 1000;
+
+        intervalo = setInterval(() => {
+            let paso;
+            
+            if (modo === "coreo") {
+                do {
+                    paso = comandosCoreo[Math.floor(Math.random() * comandosCoreo.length)];
+                } while (paso.v === ultimoComando);
+            } else {
+                paso = obtenerSiguienteComando();
+            }
+            
+            ultimoComando = paso.v;
+            const area = document.getElementById("game-area");
+            const div = document.createElement("div");
+            div.className = "flecha-caida";
+            div.style.setProperty('--duracion', segFinal + 's');
+
+            if(modo === "aleatorio" && paso.t === 'color') {
+                div.innerHTML = `<div class="circulo-color" style="background:${paso.c}"></div>`;
+            } else {
+                div.innerHTML = paso.s;
+                div.style.color = paso.c;
+                if (paso.v.length > 10) div.style.fontSize = "70px"; 
+            }
+
+            area.appendChild(div);
+            setTimeout(() => div.remove(), msFinal);
+
+            if (faseActual === 1 || modo === "aleatorio") {
+                hablar(paso.v, msFinal);
+            }
+        }, msFinal);
+    }
+
+    function detenerJuego(){
+        clearInterval(intervalo);
+        clearInterval(timerCronometro);
+        document.getElementById("music").pause();
+        window.speechSynthesis.cancel();
+    }
+
+    function pararTodo(){
+        detenerJuego();
+        document.getElementById("music").currentTime = 0;
+        document.getElementById("game-area").innerHTML = "";
+        ajusteManualVelocidad = 0;
+        mazoComandos = [];
+    }
+
+    function irAMenu(){
+        pararTodo();
+        mostrarPantalla('pantalla-menu');
+    }
+
+    window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+</script>
+</body>
+</html>

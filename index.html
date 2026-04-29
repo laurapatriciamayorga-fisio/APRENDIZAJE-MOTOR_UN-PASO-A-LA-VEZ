@@ -51,6 +51,7 @@
             width: 100%;
             font-size: 110px; 
             font-weight: bold;
+            -webkit-text-stroke: 2px black;
             text-shadow: 0 0 20px rgba(0,0,0,1);
             white-space: nowrap; 
             display: flex;
@@ -59,13 +60,63 @@
             animation: caer var(--duracion, 2.8s) linear forwards; 
         }
 
+        /* --- ESTILOS DE BOTONES --- */
+        .btn-ctrl { 
+            padding: 15px 25px; 
+            border-radius: 10px; 
+            font-weight: bold; 
+            color: white; 
+            border: none; 
+            cursor: pointer; 
+            margin: 5px; 
+            min-width: 110px; 
+            transition: 0.2s; 
+            position: relative; 
+            z-index: 20; 
+        }
+        
+        /* CORRECCIÓN 1: Botón Motívate cuadrado y rosado */
+        .btn-motivate {
+            background: #ff0077; /* Rosado neon */
+            padding: 15px 25px;
+            border-radius: 10px; /* Cuadrado con bordes suaves */
+            font-weight: bold;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin: 5px;
+            min-width: 110px;
+            transition: 0.2s;
+            position: relative;
+            z-index: 20;
+        }
+
+        .mensaje-motivador {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            padding: 15px 25px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            animation: subirMensaje 4s ease-out forwards;
+            z-index: 50;
+            max-width: 200px;
+        }
+
+        @keyframes subirMensaje {
+            0% { bottom: -50px; opacity: 0; transform: scale(0.5); }
+            10% { opacity: 1; transform: scale(1); }
+            90% { opacity: 1; }
+            100% { bottom: 80%; opacity: 0; }
+        }
+
         .contenedor-controles {
             position: relative;
             z-index: 10;
             margin-top: 400px;
         }
-
-        .circulo-color { width: 280px; height: 280px; border-radius: 50%; display: inline-block; box-shadow: 0 0 30px rgba(255,255,255,0.4); }
 
         @keyframes caer {
             0% { top: -200px; opacity: 0; }
@@ -74,7 +125,6 @@
             100% { top: 400px; opacity: 0; }
         }
 
-        .btn-ctrl { padding: 15px 25px; border-radius: 10px; font-weight: bold; color: white; border: none; cursor: pointer; margin: 5px; min-width: 110px; transition: 0.2s; position: relative; z-index: 20; }
         .controles-velocidad { display: flex; gap: 10px; margin-top: 10px; justify-content: center; }
     </style>
 </head>
@@ -103,7 +153,7 @@
         <h2 style="font-size: 2.5rem;">Elige tu Canción</h2>
         <div class="contenedor-opciones">
             <div class="tarjeta" onclick="seleccionarCancion('La Bilirrubina','cancion1.mp3')">La Bilirrubina</div>
-            <div class="tarjeta" onclick="seleccionarCancion('Madre Tierra','chayanne.mp3')">Madre Tierra</div>
+            <div class="tarjeta" onclick="seleccionarCancion('Madre Tierra','cancion%203.mp3')">Madre Tierra</div>
             <div class="tarjeta" onclick="seleccionarCancion('Vivir mi Vida','cancion 2.mp3')">Vivir mi Vida</div>
         </div>
         <button class="btn-ctrl" style="background:#444; margin-top:30px;" onclick="mostrarPantalla('pantalla-menu')">Volver</button>
@@ -114,6 +164,7 @@
         
         <div class="contenedor-controles">
             <div>
+                <button class="btn-motivate" onclick="activarMotivacion()">MOTÍVATE</button>
                 <button class="btn-ctrl" style="background: #2ecc71;" onclick="startGame()">INICIAR</button>
                 <button class="btn-ctrl" style="background: #f1c40f; color: black;" onclick="detenerJuego()">DETENER</button>
                 <button class="btn-ctrl" style="background: #e74c3c;" onclick="irAMenu()">SALIR</button>
@@ -135,6 +186,17 @@
     let ajusteManualVelocidad = 0;
     let mazoComandos = [];
     let indiceCoreo = 0;
+    let intervaloMotivacion; 
+
+    const frasesMotivadoras = [
+        "¡Exacto, sigue así!",
+        "¡Cada paso cuenta!",
+        "¡No te detengas, vas muy bien!",
+        "¡Estás muy cerca!",
+        "¡Sigue intentándolo, la práctica hace al maestro!",
+        "¡Casi lo tienes!",
+        "¡Estás dominando!"
+    ];
 
     const secuenciaBilirrubina = [
         { s: '↔️ PASO LATERAL', v: 'paso lateral', c: '#00ccff' },
@@ -183,6 +245,29 @@
         modo = "aleatorio";
         document.getElementById("music").src = "cancion aleatoria.mp3"; 
         mostrarPantalla('pantalla-juego');
+    }
+
+    function activarMotivacion() {
+        if (intervaloMotivacion) clearInterval(intervaloMotivacion);
+        
+        crearMensajeFlotante();
+        
+        intervaloMotivacion = setInterval(() => {
+            crearMensajeFlotante();
+        }, 5000);
+    }
+
+    function crearMensajeFlotante() {
+        const msg = document.createElement("div");
+        msg.className = "mensaje-motivador";
+        msg.innerText = frasesMotivadoras[Math.floor(Math.random() * frasesMotivadoras.length)];
+        
+        const lado = Math.random() > 0.5 ? "10%" : "80%";
+        msg.style.left = lado;
+        
+        document.getElementById("pantalla-juego").appendChild(msg);
+        
+        setTimeout(() => msg.remove(), 4000);
     }
 
     function ajustarManual(valor) {
@@ -282,7 +367,9 @@
     }
 
     function detenerJuego(){
-        clearInterval(intervalo); clearInterval(timerCronometro);
+        clearInterval(intervalo); 
+        clearInterval(timerCronometro);
+        clearInterval(intervaloMotivacion); 
         document.getElementById("music").pause();
         window.speechSynthesis.cancel();
     }
